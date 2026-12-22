@@ -11,7 +11,10 @@ A Mac app that keeps a Bluetooth speaker connected and lets you shape its sound.
 - **Stays connected.** Reconnects the speaker when it drops and makes it the sound output again. If you choose another output yourself, it leaves your choice alone. While the display is awake it also plays near-silent noise (about -88 dBFS), meant to stop the speaker dropping when idle.
 - **Shapes the sound.** Boost, bass, mids, vocals and treble for everything your Mac plays through the speaker, with a limiter that prevents clipping. Switch between Original and Enhanced to compare.
 - **Shows the music.** Live bars drawn on the GPU, timed to match the Bluetooth delay, inside a 3D room.
+- **Lives in the menu bar.** The icon moves with the music, and one click opens volume, boost, the curve and your modes.
 - **Is yours to change.** Up to eight modes, each with its own sound, room and color, plus the top bar, Dock icon and menu bar icon.
+
+![The menu bar panel in four modes](docs/menu.png)
 
 | Modes | App icon |
 |---|---|
@@ -44,7 +47,7 @@ The app picks a paired Bose speaker by itself. To choose another, right-click th
 
 ## Use
 
-- Click the menu bar icon to open or close the window. Closing the window keeps the speaker connected.
+- Click the menu bar icon for quick controls. The window button there opens the full app. Closing either keeps the speaker connected.
 - Drag any section of the curve up or down. Double-click it for zero.
 - Press Command-comma for Settings.
 - To stop it fully, right-click the menu bar icon and choose **Quit and Stop Reconnecting**.
@@ -60,12 +63,15 @@ To remove everything, run `./uninstall.sh`.
 | `dsp.c` | Filters, volume leveling and limiter |
 | `Scope.swift`, `Bars.swift` | Spectrum analysis and Metal drawing |
 | `Room.swift` | The 3D rooms, in SceneKit |
-| `Panel.swift`, `Settings.swift`, `Style.swift` | The interface, modes and icons |
+| `Panel.swift`, `Settings.swift`, `Style.swift` | The main window, settings, modes and icons |
+| `MenuBar.swift` | The menu bar panel and live icon |
 
-To run the sound engine tests:
+To run all tests:
 
 ```bash
-clang -O2 dsp.c dsp_test.c -o /tmp/dsp_test && /tmp/dsp_test
+tests/run.sh
 ```
 
 The bundle identifier is still `local.bosekeeper`, from the app's first name, so that existing settings and permissions carry over.
+
+`CLAUDE.md` holds the project rules, and `.claude/skills/bose-connect` a working guide, for anyone developing this with Claude Code.

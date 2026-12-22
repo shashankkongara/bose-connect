@@ -53,9 +53,9 @@ struct Style: Codable, Equatable {
     var icon = IconDesign.room
     var iconColor: Int?
     var iconFollows = false
-    var menuSymbol = "hifispeaker"
+    var menuSymbol = "live"
     static let symbols = ["hifispeaker.fill", "homepod.fill", "waveform", "music.note", "headphones", "tv.fill", "sofa.fill", "bed.double.fill", "star.fill"]
-    static let menuSymbols = ["hifispeaker", "hifispeaker.fill", "homepod.fill", "speaker.wave.2.fill", "waveform", "music.note", "slider.vertical.3", "headphones", "star.fill"]
+    static let menuSymbols = ["live", "hifispeaker.fill", "homepod.fill", "speaker.wave.2.fill", "waveform", "music.note", "slider.vertical.3", "headphones", "star.fill"]
     var title: String { name.trimmingCharacters(in: .whitespaces).isEmpty ? "Speaker" : name }
 }
 enum SettingsTab: String, CaseIterable { case bar = "Top bar", modes = "Modes", icon = "App icon" }

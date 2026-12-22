@@ -124,7 +124,8 @@ final class BarsLayerView: NSView, CAMetalDisplayLinkDelegate {
 struct BarsView: NSViewRepresentable {
     @ObservedObject var t: Tone
     let scope: Scope, hot: Int, glass: NSColor
+    var always = false                              // the menu bar panel has its own life, apart from the main window
     func makeNSView(context: Context) -> BarsLayerView { BarsLayerView(scope) }
-    func updateNSView(_ v: BarsLayerView, context: Context) { v.set(t.v, on: t.on && t.connected, hot: hot, glass: glass, visible: t.visible) }
+    func updateNSView(_ v: BarsLayerView, context: Context) { v.set(t.v, on: t.on && t.connected, hot: hot, glass: glass, visible: always || t.visible) }
     static func dismantleNSView(_ v: BarsLayerView, coordinator: ()) { v.stop() }
 }

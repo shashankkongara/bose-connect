@@ -15,7 +15,7 @@ final class Scope {
     var shown: [Float]?, glow = 0.0, last = 0.0, energy = [Double](repeating: 0, count: 4)
     var gaps: [Double] = []                        // frame times, for the diagnostic log
     static weak var current: Scope?
-    init() { Self.current = self }
+    init(main: Bool = true) { if main { Self.current = self } }
     private var speed = [Double](repeating: 0, count: bars), capSpeed = [Double](repeating: 0, count: bars), hold = [Double](repeating: 0, count: bars)
     private var loud = -25.0                       // slowly follows how loud the music is, so quiet songs move too
     private let fft = vDSP.FFT(log2n: 12, radix: .radix2, ofType: DSPSplitComplex.self)!

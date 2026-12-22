@@ -16,15 +16,19 @@ final class Tone: ObservableObject {
     @Published var enabled = true
     @Published var note = ""
     var changed: (() -> Void)?, push: (([Float]) -> Void)?
+    @Published var volume: Float?                    // the speaker's own volume, if it reports one
+    var setVolume: ((Float) -> Void)?, readVolume: (() -> Void)?, openApp: ((SettingsTab?) -> Void)?
     var toggleKeep: (() -> Void)?, useNow: (() -> Void)?
     init() {
         let d = UserDefaults.standard
         on = d.bool(forKey: "toneOn")
-        let s = (d.array(forKey: "tone") as? [Double])?.map(Float.init) ?? []
-        v = s.count == 6 ? s : [Float](repeating: 0, count: 6)
+        let saved = (d.array(forKey: "tone") as? [Double])?.map(Float.init) ?? []
+        v = saved.count == 6 ? saved : [Float](repeating: 0, count: 6)
         func load<T: Decodable>(_ k: String) -> T? { d.data(forKey: k).flatMap { try? JSONDecoder().decode(T.self, from: $0) } }
         let m = ((load("modes") as [Mode]?) ?? []).filter { $0.v.count == 6 }
-        modes = m.isEmpty ? Mode.originals : m; style = load("style") ?? Style()
+        modes = m.isEmpty ? Mode.originals : m; 
+        var s = load("style") ?? Style(); if !Style.menuSymbols.contains(s.menuSymbol) { s.menuSymbol = LiveIcon.name }      // the old default icon became the live one
+        style = s
         room = min(max(0, d.integer(forKey: "room")), (m.isEmpty ? looks.count : m.count) - 1)
     }
     private func save<T: Encodable>(_ x: T, _ k: String) { if let e = try? JSONEncoder().encode(x) { UserDefaults.standard.set(e, forKey: k) } }
@@ -148,6 +152,7 @@ let curveF = (0..<curveN).map { fOf(Double($0) / Double(curveN - 1)) }
 struct Display: View {
     @ObservedObject var t: Tone
     let scope: Scope, look: Look
+    var always = false
     @State private var hover: Int?
     @State private var start: Float?
     @State private var lastClick = Date.distantPast
@@ -158,7 +163,7 @@ struct Display: View {
     var body: some View {
         VStack(spacing: 8) {
             Group {
-                if let still { Image(nsImage: still).resizable() } else { BarsView(t: t, scope: scope, hot: t.focus ?? hover ?? 0, glass: glass) }
+                if let still { Image(nsImage: still).resizable() } else { BarsView(t: t, scope: scope, hot: t.focus ?? hover ?? 0, glass: glass, always: always) }
             }
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .overlay { GeometryReader { g in

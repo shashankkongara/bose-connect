@@ -147,7 +147,7 @@ struct SettingsDrawer: View {
                 if !t.style.iconFollows { Colors(now: $t.style.iconColor, auto: Mode(name: "", scene: 0, color: nil, v: []).accent, autoName: "Original color", look: look) }
                 note("Your Dock shows this icon while the window is open. Finder keeps the original.")
             }
-            section("Menu bar icon") { Symbols(all: Style.menuSymbols, now: t.style.menuSymbol, look: look) { t.style.menuSymbol = $0 } }
+            section("Menu bar icon") { Symbols(all: Style.menuSymbols, now: t.style.menuSymbol, look: look) { t.style.menuSymbol = $0 }; note("The first one moves with the music.") }
         }
     }
 }
@@ -180,9 +180,9 @@ struct Symbols: View {
         HStack(spacing: 6) {
             ForEach(all, id: \.self) { s in
                 Button { pick(s) } label: {
-                    Image(systemName: s).font(.system(size: 15, weight: .medium)).foregroundStyle(s == now ? look.surface.color : look.text.color).frame(maxWidth: .infinity).frame(height: 36)
+                    Group { if s == LiveIcon.name { Image(nsImage: LiveIcon.image([12, 20, 28, 16, 22])) } else { Image(systemName: s) } }.font(.system(size: 15, weight: .medium)).foregroundStyle(s == now ? look.surface.color : look.text.color).frame(maxWidth: .infinity).frame(height: 36)
                         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(look.text.color.opacity(s == now ? 1 : 0.08))).contentShape(Rectangle())
-                }.buttonStyle(.plain).accessibilityLabel(s.replacingOccurrences(of: ".", with: " ")).accessibilityAddTraits(s == now ? .isSelected : [])
+                }.buttonStyle(.plain).help(s == LiveIcon.name ? "Moves with the music" : "").accessibilityLabel(s == LiveIcon.name ? "Live bars" : s.replacingOccurrences(of: ".", with: " ")).accessibilityAddTraits(s == now ? .isSelected : [])
             }
         }
     }

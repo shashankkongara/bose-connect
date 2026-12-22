@@ -91,6 +91,9 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate {
         tone.changed = { [weak self] in self?.retryTone = .distantPast; DispatchQueue.main.async { self?.tick() } }
         tone.toggleKeep = { [weak self] in self?.toggle() }
         tone.useNow = { [weak self] in self?.useNow() }
+        tone.setVolume = { [weak self] v in if let s = self?.speaker { writeVolume(s, v) } }
+        tone.readVolume = { [weak self] in let v = self?.speaker.flatMap(readVolume); if self?.tone.volume != v { self?.tone.volume = v } }
+        tone.openApp = { [weak self] tab in self?.closePanel(); self?.showWindow(); if tab != nil { self?.showSettings() } }
         logLine("started, enabled=\(enabled)")
         signal(SIGUSR1, SIG_IGN)
         usr1 = DispatchSource.makeSignalSource(signal: SIGUSR1, queue: .main)
@@ -230,12 +233,15 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
     // Menu bar and Dock icons follow the settings. Only redrawn when something about them changed.
-    var iconKey = ""
+    var iconKey = "", live: LiveIcon?, panel: MenuWindow?, panelClosed = Date.distantPast
     func restyle() {
         let s = tone.style
         if item.button?.identifier?.rawValue != s.menuSymbol {
-            item.button?.image = NSImage(systemSymbolName: s.menuSymbol, accessibilityDescription: "Bose Connect"); item.button?.identifier = .init(s.menuSymbol)
+            live?.stop(); live = nil; item.button?.identifier = .init(s.menuSymbol)
+            if s.menuSymbol == LiveIcon.name, let b = item.button { live = LiveIcon(b) { [weak self] n in self?.engine.recent(n).map { ($0, self?.engine.rate ?? 44100) } } }
+            else { item.button?.image = NSImage(systemSymbolName: s.menuSymbol, accessibilityDescription: "Bose Connect") }
         }
+        item.button?.appearsDisabled = !tone.connected
         guard window != nil else { return }
         let m = tone.iconMode, k = "\(s.icon) \(m.key)"
         if k != iconKey, let i = IconArt.make(s.icon, m) { NSApp.applicationIconImage = i; iconKey = k }
@@ -259,7 +265,19 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate {
             m.addItem(.separator())
             m.addItem(withTitle: "Quit and Stop Reconnecting", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "").target = NSApp
             item.menu = m; item.button?.performClick(nil); item.menu = nil
-        } else if let w = window, w.isKeyWindow { w.close() } else { showWindow() }
+        } else if panel != nil { closePanel() } else if Date().timeIntervalSince(panelClosed) > 0.25 { openPanel() }      // the click that closed it must not reopen it
+    }
+    func openPanel() {
+        guard let b = item.button, let bw = b.window else { return }
+        tone.readVolume?()
+        let scope = Scope(main: window == nil); scope.source = { [weak self] n in self?.engine.recent(n).map { ($0, self?.engine.rate ?? 44100) } }
+        let w = MenuWindow(NSHostingView(rootView: MenuPanel(t: tone, scope: scope))); w.gone = { [weak self] in self?.closePanel() }; panel = w
+        w.show(under: bw.convertToScreen(b.convert(b.bounds, to: nil)), on: bw.screen); b.highlight(true)
+    }
+    func closePanel() {
+        guard let w = panel else { return }
+        panel = nil; panelClosed = Date(); w.gone = nil; item.button?.highlight(false); w.orderOut(nil); w.contentView = nil
+        if window == nil { Art.shared.rest() }
     }
     @objc func flipTone() { tone.on.toggle() }
     @objc func showWindow() {

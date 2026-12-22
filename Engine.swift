@@ -1,3 +1,4 @@
+import AudioToolbox
 import CoreAudio
 import Foundation
 
@@ -76,6 +77,12 @@ final class ToneEngine {
     func peakOut() -> Float { dsp.map { dsp_peak($0, 1) } ?? 0 }
 }
 
+private func volumeAddress() -> AudioObjectPropertyAddress { .init(mSelector: kAudioHardwareServiceDeviceProperty_VirtualMainVolume, mScope: kAudioObjectPropertyScopeOutput, mElement: kAudioObjectPropertyElementMain) }
+func readVolume(_ id: AudioDeviceID) -> Float? {
+    var p = volumeAddress(), v: Float32 = 0, z = UInt32(4)
+    return AudioObjectHasProperty(id, &p) && AudioObjectGetPropertyData(id, &p, 0, nil, &z, &v) == noErr ? v : nil
+}
+func writeVolume(_ id: AudioDeviceID, _ x: Float) { var p = volumeAddress(), v = Float32(max(0, min(1, x))); AudioObjectSetPropertyData(id, &p, 0, nil, 4, &v) }
 func outputLag(_ id: AudioDeviceID) -> Int {
     func out(_ o: AudioObjectID, _ s: AudioObjectPropertySelector) -> Int {
         var p = AudioObjectPropertyAddress(mSelector: s, mScope: kAudioObjectPropertyScopeOutput, mElement: kAudioObjectPropertyElementMain), v: UInt32 = 0, z = UInt32(4)
