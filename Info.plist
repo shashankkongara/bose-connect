@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>local.bosekeeper</string>
+<key>CFBundleName</key><string>Bose Connect</string>
+<key>CFBundleExecutable</key><string>BoseConnect</string>
+<key>CFBundleIconFile</key><string>AppIcon</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>3.1</string>
+<key>CFBundleVersion</key><string>4</string>
+<key>LSMinimumSystemVersion</key><string>14.4</string>
+<key>LSUIElement</key><true/>
+<key>NSBluetoothAlwaysUsageDescription</key><string>Finds your speaker and reconnects it automatically.</string>
+<key>NSAudioCaptureUsageDescription</key><string>Shapes the sound (bass, vocals, treble) on its way to your Bose speaker. Nothing is recorded.</string>
+</dict></plist>
