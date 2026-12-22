@@ -12,6 +12,7 @@ For how to work on it step by step, use the `bose-connect` skill in `.claude/ski
 | Build, install to `~/Applications`, start at login | `./install.sh` |
 | All tests, about 2 minutes | `tests/run.sh` |
 | Redraw icon, rooms and README pictures | `tools/previews.sh` |
+| Measure lip-sync delay and gaps on the real speaker, about 30 seconds (add minutes for a long run) | `tools/timing-test.sh` |
 | Check that the speaker survives silence | `tools/idle-test.sh` (up to 2 hours, run in the background) |
 
 ## Rules
@@ -25,6 +26,13 @@ For how to work on it step by step, use the `bose-connect` skill in `.claude/ski
 - **Respect the user's choices.** If they pick another sound output, leave it. Don't reset their modes or settings.
 - **Nothing draws when nobody can see it.** The window and menu panel are built on open and dropped on close.
 
+## Sound timing
+
+- **The tap and the speaker must stay in separate devices.** In one aggregate device, macOS holds the caught sound back by the speaker's whole Bluetooth delay (about a quarter of a second). Video players cannot know, so lips fall behind.
+- Added delay must stay under 45 ms. `tools/timing-test.sh` measures it.
+- The two audio callbacks and everything they call must not lock, allocate or wait.
+- `dsp_process` runs in the playing callback. `ToneEngine.lag` and `recent()` rely on that to keep the bars in step with what is heard.
+
 ## Design
 
 - Easy to read first: clear names, large values, text contrast of at least 4.5:1 in every room and color (tested).
@@ -37,7 +45,8 @@ For how to work on it step by step, use the `bose-connect` skill in `.claude/ski
 | File | Purpose |
 |---|---|
 | `main.swift` | Finding and reconnecting the speaker, output switching, keep-alive noise, windows, menus, single-copy lock |
-| `Engine.swift` | Core Audio process tap, private aggregate device, speaker volume and delay |
+| `Engine.swift` | Core Audio process tap, the catching and playing callbacks, speaker volume and delay |
+| `relay.c`, `relay.h`, `relay_test.c` | Ring buffer between the two callbacks: steady delay, clock drift, late callbacks, and their tests |
 | `dsp.c`, `dsp.h`, `dsp_test.c` | Filters, volume leveling, limiter, and their tests |
 | `Scope.swift` | Spectrum, smoothing and peak markers |
 | `Bars.swift` | Metal drawing of the bars and curve |

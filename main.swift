@@ -89,6 +89,7 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate {
         DistributedNotificationCenter.default().addObserver(self, selector: #selector(showWindow), name: showNote, object: nil, suspensionBehavior: .deliverImmediately)
         tone.push = { [weak self] v in for (i, x) in v.enumerated() { self?.engine.set(i, x) } }
         tone.changed = { [weak self] in self?.retryTone = .distantPast; DispatchQueue.main.async { self?.tick() } }
+        engine.rateChanged = { [weak self] in self?.tick() }
         tone.toggleKeep = { [weak self] in self?.toggle() }
         tone.useNow = { [weak self] in self?.useNow() }
         tone.setVolume = { [weak self] v in if let s = self?.speaker { writeVolume(s, v) } }
@@ -212,7 +213,10 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate {
             if !tone.on { tone.note = "" }
             return
         }
-        if engine.running && engine.uidInUse == uid(s) && engine.rate == nominalRate(s) { checkCapture(); return }
+        if engine.fits(s, uid: uid(s)) {
+            guard engine.stalled() else { engine.followLag(); checkCapture(); return }
+            engine.stop(); logLine("tone stood still, starting again"); retryTone = Date().addingTimeInterval(3)
+        }
         guard Date() >= retryTone else { return }
         if let err = engine.start(device: s, uid: uid(s), values: tone.v) {
             logLine("tone: \(err)"); tone.note = "Sound shaping could not start: \(err)"; retryTone = Date().addingTimeInterval(30)
@@ -331,6 +335,7 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate {
             logLine(String(format: "frames: %.0f fps, slowest 1%% %.0f ms, worst %.0f ms, over 30 ms: %d of %d", Double(g.count) / g.reduce(0, +), g[g.count * 99 / 100] * 1000, g.last! * 1000, g.filter { $0 > 0.030 }.count, g.count))
         }
         logLine("levels in=\(i) out=\(o) gain=\(i > 0 && o > 0 ? 20 * log10(o / i) : 0) dB, values=\(tone.v), panel=\(window != nil)")
+        if let s = engine.stats() { logLine(String(format: "timing: holding %.1f ms, breaks %d (last: %.0f ms without catching, %+.0f ms off), speed %+.0f ppm", s.delayMs, s.gaps, s.waitMs, s.offMs, s.speedPpm)) }
         if let a = CFPreferencesCopyAppValue("tone" as CFString, "local.bosekeeper" as CFString) as? [Double], a.count == 6, a.map(Float.init) != tone.v { tone.v = a.map(Float.init) }
     }
     func applicationWillTerminate(_ n: Notification) { engine.stop(); stopKeepAlive(); logLine("stopped") }
