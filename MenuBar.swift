@@ -54,7 +54,7 @@ struct MenuPanel: View {
                         Text(t.style.title).font(.system(size: 18, weight: .bold))
                         HStack(spacing: 6) {
                             Circle().fill(t.connected ? Color(red: 0.27, green: 0.86, blue: 0.50) : .orange).frame(width: 8, height: 8)
-                            Text(t.connected ? "Connected, \(t.mode.title)" : "Looking for speaker").font(.system(size: 13, weight: .medium))
+                            Text(t.connected ? "Connected, \(t.mode.title)" : t.missing).font(.system(size: 13, weight: .medium))
                         }
                     }.lineLimit(1)
                     Spacer(minLength: 4)

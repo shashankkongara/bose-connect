@@ -13,6 +13,8 @@ final class Tone: ObservableObject {
     @Published var focus: Int?
     @Published var visible = true
     @Published var connected = false
+    @Published var waiting = false                   // not reconnecting, because headphones are in use
+    var missing: String { waiting ? "Headphones in use" : "Looking for speaker" }
     @Published var enabled = true
     @Published var note = ""
     var changed: (() -> Void)?, push: (([Float]) -> Void)?

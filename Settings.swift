@@ -288,14 +288,14 @@ struct SpeakerBadge: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(s.title).font(.system(size: 14, weight: .bold))
                     if s.line != .none || !t.connected {
-                        Text(!t.connected ? "Looking for speaker" : s.line == .mode ? "Connected, \(t.mode.title)" : "Connected").font(.system(size: 12, weight: .medium)).opacity(0.86)
+                        Text(!t.connected ? t.missing : s.line == .mode ? "Connected, \(t.mode.title)" : "Connected").font(.system(size: 12, weight: .medium)).opacity(0.86)
                     }
                 }.lineLimit(1)
             }
             .foregroundStyle(ink).padding(.leading, plain ? 0 : 4).padding(.trailing, plain ? 0 : 16).frame(height: 40)
             .background { if !plain { Capsule().fill(color ? a.color : .black.opacity(over ? 0.62 : 0.50)) } }.contentShape(Capsule())
         }.buttonStyle(.plain).onHover { over = $0 }.help("Customize the top bar")
-        .accessibilityLabel("\(s.title), \(t.connected ? "connected" : "looking for speaker"). Customize")
+        .accessibilityLabel("\(s.title), \(t.connected ? "connected" : t.missing.lowercased()). Customize")
     }
 }
 struct RoundButton: View {

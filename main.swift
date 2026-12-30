@@ -61,6 +61,17 @@ func setDefault(_ id: AudioDeviceID) {
     }
 }
 
+/// Another Bluetooth output, or headphones in the Mac's own socket. AirPlay is left out: it can be this same speaker.
+func isHeadphones(_ id: AudioDeviceID) -> Bool {
+    switch u32(id, kAudioDevicePropertyTransportType) {
+    case kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE: return true
+    case kAudioDeviceTransportTypeBuiltIn:
+        var p = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyDataSource, mScope: kAudioObjectPropertyScopeOutput, mElement: kAudioObjectPropertyElementMain), v: UInt32 = 0, z = UInt32(4)
+        return AudioObjectGetPropertyData(id, &p, 0, nil, &z, &v) == noErr && v == 0x6864_706E        // 'hdpn'
+    default: return false
+    }
+}
+
 final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let tone = Tone(), engine = ToneEngine()
     var window: NSWindow?
@@ -76,6 +87,8 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var awaySeconds = 0, connecting = false, failures = 0
     var nextTry = Date.distantPast
     var linkedWithoutAudio = 0
+    var askedUntil = Date.distantPast // "Use Speaker Now" connects even while headphones are in use
+    var waiting = false               // headphones are in use, so the speaker is left alone
     var ioProc: AudioDeviceIOProcID?, ioDevice: AudioDeviceID = 0
     let step = 3
 
@@ -124,12 +137,19 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let current = u32(sys, kAudioHardwarePropertyDefaultOutputDevice)
         let awake = CGDisplayIsAsleep(CGMainDisplayID()) == 0
 
+        let asked = Date() < askedUntil
+        // The output in use went away while the speaker was off: the speaker is wanted again. The pause lets
+        // headphones that only blink out, as when a call starts, come back first.
+        if found == nil && lastDefault != 0 && !all.contains(lastDefault) {
+            if !wantSpeaker { logLine("other output vanished, speaker wanted again") }
+            wantSpeaker = true; nextTry = max(nextTry, Date().addingTimeInterval(6))
+        }
         if found != nil && speaker == nil {
             logLine("speaker audio available"); failures = 0; linkedWithoutAudio = 0
             let t = u32(current, kAudioDevicePropertyTransportType)
             let otherWireless = current != found && [kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE, kAudioDeviceTransportTypeAirPlay].contains(t)
-            if enabled && wantSpeaker && !otherWireless && current != found { setDefault(found!); logLine("selected speaker") }
-            awaySeconds = 0
+            if enabled && (asked || wantSpeaker && !otherWireless) && current != found { setDefault(found!); logLine("selected speaker") }
+            awaySeconds = 0; askedUntil = .distantPast
         } else if found == nil && speaker != nil {
             logLine("speaker audio gone, displayAwake=\(awake)")
             nextTry = Date().addingTimeInterval(3)
@@ -154,8 +174,11 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         // Near-silent noise stops the idle drop. Off when the display sleeps, so the Mac can sleep too.
         if let s = found, enabled, awake, lastDefault == s { startKeepAlive(s) } else { stopKeepAlive() }
-        if found == nil && enabled && awake { connect() }
-        tone.connected = found != nil; tone.enabled = enabled
+        // Connecting makes the speaker beep, and it drops by itself about every 18 minutes when unused. So not while headphones are in use.
+        let hold = found == nil && enabled && !asked && isHeadphones(lastDefault)
+        if hold != waiting { waiting = hold; logLine(hold ? "headphones in use, leaving the speaker alone" : "no longer waiting for headphones") }
+        if found == nil && enabled && awake && !hold { connect() }
+        tone.connected = found != nil; tone.waiting = hold; tone.enabled = enabled
         updateTone(found, awake: awake)
     }
 
@@ -255,7 +278,7 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let e = NSApp.currentEvent
         if e?.type == .rightMouseUp || e?.modifierFlags.contains(.control) == true {
             let m = NSMenu()
-            m.addItem(withTitle: speaker != nil ? "Speaker connected" : "Looking for speaker", action: nil, keyEquivalent: "")
+            m.addItem(withTitle: speaker != nil ? "Speaker connected" : tone.missing, action: nil, keyEquivalent: "")
             m.addItem(.separator())
             for (n, a, st) in [("Open Bose Connect", #selector(showWindow), false), ("Settings…", #selector(showSettings), false), ("Use Speaker Now", #selector(useNow), false), ("Enhanced Sound", #selector(flipTone), tone.on), ("Stay Connected", #selector(toggle), enabled)] {
                 let x = m.addItem(withTitle: n, action: a, keyEquivalent: ""); x.target = self; x.state = st ? .on : .off
@@ -347,7 +370,7 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate {
     @objc func useNow() {
         enabled = true; UserDefaults.standard.set(true, forKey: "enabled")
         wantSpeaker = true; awaySeconds = 0; nextTry = .distantPast
-        if let s = speaker { setDefault(s) }
+        if let s = speaker { setDefault(s) } else { askedUntil = Date().addingTimeInterval(60) }
         tick()
     }
 }

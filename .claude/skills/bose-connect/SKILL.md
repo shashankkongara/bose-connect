@@ -45,6 +45,7 @@ Exactly one copy should run: `pgrep -x BoseConnect | wc -l`.
 | Sound behind the picture | Run `tools/timing-test.sh`. Added delay should be about 44 ms. A quarter of a second means the tap and speaker are sharing an aggregate device again. |
 | `tone stood still, starting again` | An audio callback stopped, so the app restarted the engine. Once after sleep is fine, repeatedly is not. |
 | Wrong or no speaker | Right-click the menu bar icon > Speaker. Headphones are never picked automatically. |
+| Speaker stays away after a new build | macOS may be asking for Bluetooth permission again. The app waits, with nothing in its log, until the user answers. |
 | Bars stutter | Check `frames:` in the log. Something is probably blocking the display link thread or sharing its drawables. |
 | Two entries under Background App Activity | The app and its login item. `AssociatedBundleIdentifiers` in the login item links them. |
 
@@ -61,6 +62,9 @@ Exactly one copy should run: `pgrep -x BoseConnect | wc -l`.
 - SwiftUI's canvas and SceneKit shared the main thread and drew the bars at 18 fps. Moving them to Metal with their own display link fixed it.
 - macOS copies a menu bar icon to every display each time it changes. At 15 changes a second that cost 15% of a core, so the live icon runs at 8 and skips small changes.
 - Starting the app twice in quick succession made two copies, both processing sound. That is why the lock exists.
+- An unused speaker drops after about 18 minutes, because the keep-alive noise only plays while it is the output. Reconnecting it then beeped over the user's headphones, so the app now waits until they are gone. The log says `headphones in use, leaving the speaker alone`.
+- Every new build has a new signature, so macOS can ask for permissions again. Tell the user to expect it, and check the first reconnect after installing.
+- `launchctl bootout` does nothing if the app was opened by hand. Then use a normal quit: `osascript -e 'tell application id "local.bosekeeper" to quit'`, and check it is gone before copying the new one.
 - Bose's own network controls need a Bose account sign-in and are unofficial, so they were left out.
 
 ## Still open

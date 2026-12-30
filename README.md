@@ -8,7 +8,7 @@ A Mac app that keeps a Bluetooth speaker connected and lets you shape its sound.
 
 ## What it does
 
-- **Stays connected.** Reconnects the speaker when it drops and makes it the sound output again. If you choose another output yourself, it leaves your choice alone. While the display is awake it also plays near-silent noise (about -88 dBFS), meant to stop the speaker dropping when idle.
+- **Stays connected.** Reconnects the speaker when it drops and makes it the sound output again. If you choose another output yourself, it leaves your choice alone. While you listen on other Bluetooth or wired headphones it doesn't reconnect, so the speaker never beeps in the middle of your video. While the display is awake it also plays near-silent noise (about -88 dBFS), meant to stop the speaker dropping when idle.
 - **Shapes the sound.** Boost, bass, mids, vocals and treble for everything your Mac plays through the speaker, with a limiter that prevents clipping. Switch between Original and Enhanced to compare.
 - **Keeps lips in sync.** Shaping adds only about 44 ms on top of the speaker's own Bluetooth delay, which video players already allow for.
 - **Shows the music.** Live bars drawn on the GPU, timed to match the Bluetooth delay, inside a 3D room.

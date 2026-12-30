@@ -24,6 +24,7 @@ For how to work on it step by step, use the `bose-connect` skill in `.claude/ski
 - **This repo is public.** No Bluetooth addresses, personal paths, emails or logs. The speaker's address lives only in the app's settings.
 - **Not affiliated with Bose.** Keep the notice in the README. Don't use Bose logos or artwork.
 - **Respect the user's choices.** If they pick another sound output, leave it. Don't reset their modes or settings.
+- **Never connect the speaker while headphones are in use.** Connecting makes it beep. `hold` in `Keeper.tick()` guards this; only "Use Speaker Now" may pass it.
 - **Nothing draws when nobody can see it.** The window and menu panel are built on open and dropped on close.
 
 ## Sound timing
